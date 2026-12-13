@@ -15,7 +15,10 @@ function applyUpdate(prev: ListingWithCover[], row: ListingWithCover) {
   return prev.map((l) => (l.id === row.id ? { ...l, ...row } : l))
 }
 
-export function ListingsGrid({ initialListings }: Readonly<{ initialListings: ListingWithCover[] }>) {
+export function ListingsGrid({
+  initialListings,
+  inputUnit,
+}: Readonly<{ initialListings: ListingWithCover[]; inputUnit: 'imperial' | 'metric' }>) {
   const [listings, setListings] = useState(initialListings)
   const listingsRef = useRef(listings)
   listingsRef.current = listings
@@ -92,7 +95,7 @@ export function ListingsGrid({ initialListings }: Readonly<{ initialListings: Li
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
           {listings.map((listing, index) => (
-            <ListingCard key={listing.id} listing={listing} isPriority={index < 6} onArchive={handleArchive} />
+            <ListingCard key={listing.id} listing={listing} isPriority={index < 6} inputUnit={inputUnit} onArchive={handleArchive} />
           ))}
         </div>
       )}

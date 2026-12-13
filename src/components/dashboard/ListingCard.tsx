@@ -208,10 +208,12 @@ const CATEGORIES_NEEDING_GENDER = new Set(['watches', 'clothing', 'sneakers'])
 function GenderGatePhoto({
   listing,
   photoUrl,
+  inputUnit,
   onSubmitted,
 }: Readonly<{
   listing: CardListing
   photoUrl?: string
+  inputUnit: 'imperial' | 'metric'
   onSubmitted: () => void
 }>) {
   const category = listing.category ?? 'item'
@@ -295,7 +297,7 @@ function GenderGatePhoto({
               <MeasurementFields
                 ref={measurementFieldsRef}
                 fields={measurementFields}
-                inputUnit="imperial"
+                inputUnit={inputUnit}
                 onSubmit={(m) => void submit(m)}
                 compact
                 hideButton
@@ -333,10 +335,12 @@ export function ListingCard({
   listing,
   onArchive,
   isPriority = false,
+  inputUnit,
 }: Readonly<{
   listing: ListingWithCover
   onArchive?: (id: string) => void
   isPriority?: boolean
+  inputUnit: 'imperial' | 'metric'
 }>) {
   const [isArchiving, setIsArchiving] = useState(false)
   const [idConfirmed, setIdConfirmed] = useState(false)
@@ -425,6 +429,7 @@ export function ListingCard({
           <GenderGatePhoto
             listing={listing}
             photoUrl={photoUrl}
+            inputUnit={inputUnit}
             onSubmitted={() => setGenderGateSubmitted(true)}
           />
         )}

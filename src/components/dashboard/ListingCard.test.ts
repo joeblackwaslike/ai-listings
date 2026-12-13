@@ -73,3 +73,11 @@ test('ListingCard should display regular price when status is "sold" but sold_pr
   const displayPrice = resolveDisplayPriceCents(listing)
   assert.equal(displayPrice, 12000, 'should use final_price_cents as fallback')
 })
+
+test('ListingCard: the measurements form uses the saved input unit, never a hardcoded one', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { fileURLToPath } = await import('node:url')
+  const source = readFileSync(fileURLToPath(new URL('./ListingCard.tsx', import.meta.url)), 'utf8')
+  assert.equal(/inputUnit="(imperial|metric)"/.test(source), false)
+  assert.match(source, /inputUnit=\{inputUnit\}/)
+})

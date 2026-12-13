@@ -3,6 +3,7 @@ import { ListingsGrid } from '@/components/dashboard/ListingsGrid'
 import type { ListingWithCover } from '@/components/dashboard/ListingCard'
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader'
 import { AutoRefresh } from '@/components/shared/AutoRefresh'
+import { getSetting } from '@/lib/user-settings'
 
 export default async function DashboardPage({
   searchParams,
@@ -12,6 +13,16 @@ export default async function DashboardPage({
   const supabase = await createClient()
   const params = await searchParams
   const showSold = params.showSold === '1'
+
+  const { data: { user } } = await supabase.auth.getUser()
+  let measurementInputUnit: 'imperial' | 'metric' = 'imperial'
+  if (user) {
+    try {
+      measurementInputUnit = (await getSetting(user.id, 'measurement_input_unit')) === 'metric' ? 'metric' : 'imperial'
+    } catch (err) {
+      console.error(`Failed to read measurement_input_unit for user ${user.id}:`, err)
+    }
+  }
 
   let query = supabase
     .from('listings')
@@ -59,7 +70,7 @@ export default async function DashboardPage({
     <main className="max-w-screen-2xl mx-auto px-6 py-8 space-y-6">
       <AutoRefresh />
       <DashboardHeader listingsCount={listingsWithCovers.length} showSold={showSold} />
-      <ListingsGrid initialListings={listingsWithCovers} />
+      <ListingsGrid initialListings={listingsWithCovers} inputUnit={measurementInputUnit} />
     </main>
   )
 }
