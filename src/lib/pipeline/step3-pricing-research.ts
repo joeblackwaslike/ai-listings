@@ -4,7 +4,7 @@ import type { VisionAnalysis } from './step2-vision-analysis'
 import type { ApiKeys } from '@/lib/user-api-keys'
 import { searchEbayActive, type ActiveListing } from './comps/ebay-browse'
 import { searchEbaySoldComps } from '@/lib/platforms/ebay-soldcomps'
-import { conditionDelta, adjustForCondition, CATEGORY_DISCOUNT } from './pricing-adjust'
+import { conditionDelta, adjustForCondition, withAdjustedPrice, CATEGORY_DISCOUNT } from './pricing-adjust'
 import { fetchSerpApi } from './serpapi-client'
 
 interface SerpShoppingResult {
@@ -1081,7 +1081,7 @@ export async function runStep3PricingResearch(
     // from an older pipeline version, or a mix of two different runs' comps sitting
     // in the table together, could reintroduce duplicates/outliers that a fresh run
     // would have caught.
-    const existing = (existingRows ?? []) as typeof compRows
+    const existing = withAdjustedPrice((existingRows ?? []) as Array<{ sale_price_cents: number; condition: string; source: string; title: string }>, step2.condition) as unknown as typeof compRows
     effectiveSoldComps = removeOutlierComps(deduplicateComps(existing.filter((r) => !isActiveSource(r.source))))
     effectiveActiveComps = removeOutlierComps(deduplicateComps(existing.filter((r) => isActiveSource(r.source))))
   } else {
@@ -1096,7 +1096,7 @@ export async function runStep3PricingResearch(
       .eq('listing_id', listingId)
       .in('source', ['manual', 'manual_active'])
     if (manualRows && manualRows.length > 0) {
-      const manual = manualRows as typeof compRows
+      const manual = withAdjustedPrice(manualRows as Array<{ sale_price_cents: number; condition: string; source: string; title: string }>, step2.condition) as unknown as typeof compRows
       effectiveSoldComps = removeOutlierComps(
         deduplicateComps([...effectiveSoldComps, ...manual.filter((r) => r.source === 'manual')])
       )

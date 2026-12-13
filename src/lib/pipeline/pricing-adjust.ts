@@ -35,6 +35,20 @@ export function adjustForCondition(priceCents: number, delta: 'same' | 'better' 
   return priceCents
 }
 
+/**
+ * pricing_comps rows carry no adjusted price (it is derived from condition, never stored), so rows
+ * read back from the table need it recomputed before any median is taken over them.
+ */
+export function withAdjustedPrice<T extends { sale_price_cents: number; condition: string }>(
+  rows: T[],
+  listingCondition: string
+): Array<T & { adjusted_price_cents: number }> {
+  return rows.map((r) => ({
+    ...r,
+    adjusted_price_cents: adjustForCondition(r.sale_price_cents, conditionDelta(listingCondition, r.condition)),
+  }))
+}
+
 export const CATEGORY_DISCOUNT: Record<string, number> = {
   handbag: 0.15,
   watches: 0.12,

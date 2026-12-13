@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { conditionDelta, adjustForCondition, priceTierOf, CATEGORY_DISCOUNT, type PricingListing } from './pricing-adjust'
+import { conditionDelta, adjustForCondition, withAdjustedPrice, priceTierOf, CATEGORY_DISCOUNT, type PricingListing } from './pricing-adjust'
 
 test('conditionDelta: listing better than comp condition', () => {
   assert.equal(conditionDelta('like_new', 'Good'), 'better')
@@ -289,4 +289,24 @@ test('computeAdjustedPricing: no sold comps returns null price even with include
   assert.equal(result.priceCents, null)
   assert.equal(result.inclusionPremiumCents, 0)
   assert.equal(result.authenticityPremiumCents, 0)
+})
+
+test('withAdjustedPrice: derives adjusted_price_cents for stored rows that have no such column', () => {
+  const stored = [
+    { sale_price_cents: 10000, condition: 'Good' },
+    { sale_price_cents: 20000, condition: 'Like new' },
+    { sale_price_cents: 30000, condition: 'Not specified' },
+  ]
+  const adjusted = withAdjustedPrice(stored, 'very_good')
+  assert.deepEqual(
+    adjusted.map((r) => r.adjusted_price_cents),
+    [adjustForCondition(10000, conditionDelta('very_good', 'Good')), adjustForCondition(20000, conditionDelta('very_good', 'Like new')), adjustForCondition(30000, conditionDelta('very_good', 'Not specified'))]
+  )
+  assert.ok(adjusted.every((r) => Number.isFinite(r.adjusted_price_cents)))
+})
+
+test('withAdjustedPrice: keeps the original row fields', () => {
+  const [row] = withAdjustedPrice([{ sale_price_cents: 5000, condition: 'Good', source: 'ebay' }], 'good')
+  assert.equal(row.source, 'ebay')
+  assert.equal(row.sale_price_cents, 5000)
 })
