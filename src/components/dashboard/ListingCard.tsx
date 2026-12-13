@@ -205,7 +205,7 @@ const GENDER_OPTIONS: { value: string; label: string }[] = [
 // pulls in server-oriented gate-building helpers this client component doesn't need.
 const CATEGORIES_NEEDING_GENDER = new Set(['watches', 'clothing', 'sneakers'])
 
-function GenderGatePhoto({
+export function GenderGatePhoto({
   listing,
   photoUrl,
   inputUnit,
@@ -295,6 +295,7 @@ function GenderGatePhoto({
             )}
             {showMeasurements && (
               <MeasurementFields
+                key={inputUnit}
                 ref={measurementFieldsRef}
                 fields={measurementFields}
                 inputUnit={inputUnit}
