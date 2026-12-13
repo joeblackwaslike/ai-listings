@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { withBestOffer } from "../ebay-offer";
 import { EbayAdapter, mapItemSpecificsToAspects } from "./ebay";
 
 test("mapItemSpecificsToAspects wraps each flat value in a single-element array", () => {
@@ -504,19 +505,18 @@ test("updateOfferDescription looks up offer by SKU and updates listingDescriptio
 	);
 	assert.ok(updateCall, "should call PUT /offer/offer-456");
 
-	// Verify the body contains listingDescription formatted as HTML and bestOfferTerms
-	if (updateCall?.body) {
-		const body = JSON.parse(updateCall.body);
-		assert.ok(
-			body.listingDescription,
-			"should include listingDescription in request body",
-		);
-		assert.equal(
-			body.listingPolicies?.bestOfferTerms?.bestOfferEnabled,
-			true,
-			"should set listingPolicies.bestOfferTerms.bestOfferEnabled=true",
-		);
-	}
+	// Verify the body contains listingDescription formatted as HTML and Best Offer inside listingPolicies
+	assert.ok(updateCall?.body, "PUT call should have a body");
+	const body = JSON.parse(updateCall.body);
+	assert.ok(
+		body.listingDescription,
+		"should include listingDescription in request body",
+	);
+	assert.equal(
+		body.listingPolicies?.bestOfferTerms?.bestOfferEnabled,
+		true,
+		"should set listingPolicies.bestOfferTerms.bestOfferEnabled=true",
+	);
 });
 
 test("updateListing sets Best Offer inside listingPolicies in the offer PUT body", async () => {
@@ -543,6 +543,9 @@ test("updateListing sets Best Offer inside listingPolicies in the offer PUT body
 		if (url.includes("/offer?listing_id=")) {
 			return { offers: [{ listingId: "item1", offerId: "offer-123", sku: "test-sku" }] };
 		}
+		if (url.endsWith("/offer/offer-123") && options?.method !== "PUT") {
+			return { offerId: "offer-123", sku: "test-sku", listingPolicies: { paymentPolicyId: "pay" } };
+		}
 		return {};
 	};
 
@@ -554,6 +557,8 @@ test("updateListing sets Best Offer inside listingPolicies in the offer PUT body
 	assert.ok(putCall, "should call PUT /offer/offer-123");
 	assert.ok(putCall?.body, "PUT call should have a body");
 	const body = JSON.parse(putCall!.body!);
+	assert.equal(body.listingPolicies?.paymentPolicyId, "pay");
+	assert.equal(body.bestOfferTerms, undefined);
 	assert.equal(
 		body.listingPolicies?.bestOfferTerms?.bestOfferEnabled,
 		true,
@@ -764,6 +769,11 @@ type OfferBody = {
 	sku?: string;
 	categoryId?: string;
 	status?: string;
+	offerId?: string;
+	listingId?: string;
+	listing?: unknown;
+	listingDescription?: string;
+	pricingSummary?: { price: { value: string } };
 	bestOfferTerms?: unknown;
 	listingPolicies: {
 		paymentPolicyId?: string;
@@ -794,6 +804,8 @@ test("updateOfferPrice keeps listingPolicies and sets Best Offer inside them", a
 		sku: "s",
 		listingPolicies: { paymentPolicyId: "pay" },
 	});
+	assert.equal(putBody.pricingSummary?.price.value, "50.00");
+	assert.equal(putBody.offerId, undefined);
 	assert.equal(putBody.listingPolicies.paymentPolicyId, "pay");
 	assert.equal(putBody.listingPolicies.bestOfferTerms.bestOfferEnabled, true);
 	assert.equal(putBody.bestOfferTerms, undefined);
@@ -817,7 +829,7 @@ test("updateOfferDescription sends the full offer, not a partial body", async ()
 		if (url.includes("/offer?sku=")) {
 			return {
 				offers: [
-					{ offerId: "o1", sku: "s", status: "PUBLISHED", categoryId: "9355", listingPolicies: { paymentPolicyId: "pay" } },
+					{ offerId: "o1", listingId: "l1", listing: {}, sku: "s", status: "PUBLISHED", categoryId: "9355", listingPolicies: { paymentPolicyId: "pay" } },
 				],
 			};
 		}
@@ -828,6 +840,75 @@ test("updateOfferDescription sends the full offer, not a partial body", async ()
 	assert.equal(putBody.sku, "s");
 	assert.equal(putBody.categoryId, "9355");
 	assert.equal(putBody.status, undefined);
+	assert.equal(putBody.offerId, undefined);
+	assert.equal(putBody.listingId, undefined);
+	assert.equal(putBody.listing, undefined);
+	assert.ok(putBody.listingDescription);
 	assert.equal(putBody.listingPolicies.paymentPolicyId, "pay");
 	assert.equal(putBody.listingPolicies.bestOfferTerms.bestOfferEnabled, true);
+});
+
+test("withBestOffer moves a top-level bestOfferTerms into listingPolicies and keeps other policy fields", () => {
+	const out = withBestOffer({
+		sku: "s",
+		bestOfferTerms: { bestOfferEnabled: false },
+		listingPolicies: { paymentPolicyId: "pay" },
+	}) as { bestOfferTerms?: unknown; listingPolicies: Record<string, unknown> };
+	assert.equal(out.bestOfferTerms, undefined);
+	assert.equal(out.listingPolicies.paymentPolicyId, "pay");
+	assert.deepEqual(out.listingPolicies.bestOfferTerms, { bestOfferEnabled: true });
+});
+
+test("withBestOffer keeps existing auto-accept and auto-decline prices", () => {
+	const out = withBestOffer({
+		listingPolicies: { bestOfferTerms: { bestOfferEnabled: false, autoAcceptPrice: { value: "90" } } },
+	}) as { listingPolicies: { bestOfferTerms: Record<string, unknown> } };
+	assert.deepEqual(out.listingPolicies.bestOfferTerms, {
+		bestOfferEnabled: true,
+		autoAcceptPrice: { value: "90" },
+	});
+});
+
+test("withBestOffer adds listingPolicies when the offer has none", () => {
+	const out = withBestOffer({ sku: "s" }) as { listingPolicies: Record<string, unknown> };
+	assert.deepEqual(out.listingPolicies, { bestOfferTerms: { bestOfferEnabled: true } });
+});
+
+test("createListing posts the offer with Best Offer inside listingPolicies", async () => {
+	const adapter = new EbayAdapter({
+		clientId: "test",
+		clientSecret: "test",
+		refreshToken: "test",
+		fulfillmentPolicyId: "ful",
+		paymentPolicyId: "pay",
+		returnPolicyId: "ret",
+		merchantLocationKey: "loc",
+		sandbox: true,
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	}) as any;
+	let offerBody = {} as OfferBody;
+	adapter.getAccessToken = async () => "test-token";
+	adapter.ebayFetch = async (url: string, options?: Record<string, unknown>) => {
+		if (url.endsWith("/offer") && options?.method === "POST") {
+			offerBody = JSON.parse(String(options.body));
+			return { offerId: "new-offer" };
+		}
+		return {};
+	};
+	await adapter.createListing(
+		{
+			internalId: "SKU-1",
+			title: "t",
+			description: "d",
+			price: 5000,
+			imageUrls: [],
+			category: "shoes",
+			condition: "good",
+			platformFields: {},
+		},
+		{ publish: false },
+	);
+	assert.equal(offerBody.listingPolicies.paymentPolicyId, "pay");
+	assert.equal(offerBody.listingPolicies.bestOfferTerms.bestOfferEnabled, true);
+	assert.equal(offerBody.bestOfferTerms, undefined);
 });

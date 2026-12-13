@@ -31,7 +31,7 @@ async function main() {
       token,
     )
     console.log(`\n=== ${row.sku} (offer ${offerId}) ===`)
-    console.log('bestOfferTerms:', JSON.stringify(res.bestOfferTerms, null, 2))
+    console.log('bestOfferTerms:', JSON.stringify(res.listingPolicies?.bestOfferTerms, null, 2))
     console.log('format:', res.format)
     console.log('status:', res.status)
   }
