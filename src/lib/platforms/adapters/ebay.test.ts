@@ -544,7 +544,7 @@ test("updateListing sets Best Offer inside listingPolicies in the offer PUT body
 			return { offers: [{ listingId: "item1", offerId: "offer-123", sku: "test-sku" }] };
 		}
 		if (url.endsWith("/offer/offer-123") && options?.method !== "PUT") {
-			return { offerId: "offer-123", sku: "test-sku", listingPolicies: { paymentPolicyId: "pay" } };
+			return { offerId: "offer-123", sku: "test-sku", listing: {}, bestOfferTerms: { bestOfferEnabled: false }, listingPolicies: { paymentPolicyId: "pay" } };
 		}
 		return {};
 	};
@@ -559,6 +559,7 @@ test("updateListing sets Best Offer inside listingPolicies in the offer PUT body
 	const body = JSON.parse(putCall!.body!);
 	assert.equal(body.listingPolicies?.paymentPolicyId, "pay");
 	assert.equal(body.bestOfferTerms, undefined);
+	assert.equal(body.listing, undefined);
 	assert.equal(
 		body.listingPolicies?.bestOfferTerms?.bestOfferEnabled,
 		true,

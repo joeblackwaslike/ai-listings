@@ -566,7 +566,7 @@ export class EbayAdapter implements PlatformSDK {
 			token,
 		);
 		// Strip read-only fields eBay rejects in PUT bodies
-		const { offerId: _oid, listingId: _lid, status: _st, ...offerBase } = fullOffer;
+		const { offerId: _oid, listingId: _lid, status: _st, listing: _l, ...offerBase } = fullOffer;
 
 		const body: Record<string, unknown> = withBestOffer(offerBase);
 		if (updates.price !== undefined) {
