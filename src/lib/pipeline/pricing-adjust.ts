@@ -36,17 +36,26 @@ export function adjustForCondition(priceCents: number, delta: 'same' | 'better' 
 }
 
 /**
- * pricing_comps rows carry no adjusted price (it is derived from condition, never stored), so rows
- * read back from the table need it recomputed before any median is taken over them.
+ * pricing_comps rows carry no adjusted price (it is derived, never stored), so rows read back from
+ * the table need it recomputed before a median is taken. Mirrors the fresh-fetch path: sold comps
+ * are condition-adjusted, active comps are asking prices and stay as listed, and 'retail' rows
+ * (brand-new MSRP evidence) are left out of both.
  */
-export function withAdjustedPrice<T extends { sale_price_cents: number; condition: string }>(
+export function splitStoredComps<T extends { sale_price_cents: number; condition: string; source: string }>(
   rows: T[],
   listingCondition: string
-): Array<T & { adjusted_price_cents: number }> {
-  return rows.map((r) => ({
-    ...r,
-    adjusted_price_cents: adjustForCondition(r.sale_price_cents, conditionDelta(listingCondition, r.condition)),
-  }))
+): { sold: Array<T & { adjusted_price_cents: number }>; active: Array<T & { adjusted_price_cents: number }> } {
+  const sold: Array<T & { adjusted_price_cents: number }> = []
+  const active: Array<T & { adjusted_price_cents: number }> = []
+  for (const r of rows) {
+    if (r.source === 'retail') continue
+    if (r.source.endsWith('_active')) {
+      active.push({ ...r, adjusted_price_cents: r.sale_price_cents })
+    } else {
+      sold.push({ ...r, adjusted_price_cents: adjustForCondition(r.sale_price_cents, conditionDelta(listingCondition, r.condition)) })
+    }
+  }
+  return { sold, active }
 }
 
 export const CATEGORY_DISCOUNT: Record<string, number> = {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { conditionDelta, adjustForCondition, withAdjustedPrice, priceTierOf, CATEGORY_DISCOUNT, type PricingListing } from './pricing-adjust'
+import { conditionDelta, adjustForCondition, splitStoredComps, priceTierOf, CATEGORY_DISCOUNT, type PricingListing } from './pricing-adjust'
 
 test('conditionDelta: listing better than comp condition', () => {
   assert.equal(conditionDelta('like_new', 'Good'), 'better')
@@ -291,22 +291,31 @@ test('computeAdjustedPricing: no sold comps returns null price even with include
   assert.equal(result.authenticityPremiumCents, 0)
 })
 
-test('withAdjustedPrice: derives adjusted_price_cents for stored rows that have no such column', () => {
-  const stored = [
-    { sale_price_cents: 10000, condition: 'Good' },
-    { sale_price_cents: 20000, condition: 'Like new' },
-    { sale_price_cents: 30000, condition: 'Not specified' },
-  ]
-  const adjusted = withAdjustedPrice(stored, 'very_good')
-  assert.deepEqual(
-    adjusted.map((r) => r.adjusted_price_cents),
-    [adjustForCondition(10000, conditionDelta('very_good', 'Good')), adjustForCondition(20000, conditionDelta('very_good', 'Like new')), adjustForCondition(30000, conditionDelta('very_good', 'Not specified'))]
+test('splitStoredComps: condition-adjusts sold rows to literal prices', () => {
+  const { sold } = splitStoredComps(
+    [
+      { sale_price_cents: 10000, condition: 'Like new', source: 'ebay' },
+      { sale_price_cents: 10000, condition: 'Good', source: 'ebay' },
+      { sale_price_cents: 10000, condition: 'Not specified', source: 'manual' },
+    ],
+    'good'
   )
-  assert.ok(adjusted.every((r) => Number.isFinite(r.adjusted_price_cents)))
+  assert.deepEqual(sold.map((r) => r.adjusted_price_cents), [8500, 10000, 10000])
 })
 
-test('withAdjustedPrice: keeps the original row fields', () => {
-  const [row] = withAdjustedPrice([{ sale_price_cents: 5000, condition: 'Good', source: 'ebay' }], 'good')
-  assert.equal(row.source, 'ebay')
-  assert.equal(row.sale_price_cents, 5000)
+test('splitStoredComps: active rows keep their asking price, like the fresh path', () => {
+  const { active, sold } = splitStoredComps([{ sale_price_cents: 20000, condition: 'Good', source: 'google_active' }], 'like_new')
+  assert.equal(sold.length, 0)
+  assert.deepEqual(active.map((r) => r.adjusted_price_cents), [20000])
+})
+
+test('splitStoredComps: retail rows are excluded from both sides', () => {
+  const { sold, active } = splitStoredComps([{ sale_price_cents: 99900, condition: 'New', source: 'retail' }], 'good')
+  assert.equal(sold.length + active.length, 0)
+})
+
+test('splitStoredComps: keeps the original row fields and yields only finite prices', () => {
+  const { sold } = splitStoredComps([{ sale_price_cents: 5000, condition: 'Good', source: 'ebay', title: 't' }], 'good')
+  assert.equal(sold[0].title, 't')
+  assert.ok(Number.isFinite(sold[0].adjusted_price_cents))
 })
