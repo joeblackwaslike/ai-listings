@@ -1,15 +1,16 @@
 #!/usr/bin/env bun
 // Enable Best Offer on all published eBay listings by PUTting each offer
-// with bestOfferTerms: { bestOfferEnabled: true } merged into the live offer body.
+// with listingPolicies.bestOfferTerms: { bestOfferEnabled: true } merged into the live offer body.
 // --check: read-only status report using Browse API buyingOptions (GET /offer never returns bestOfferTerms)
 // Usage: bun --env-file=.env.local scripts/ebay-enable-best-offer.ts [--check]
 import { getSupabaseAdmin } from '@/lib/pipeline/supabase-push'
 import { getEbayCreds } from '@/lib/platforms/credentials'
 import { EbayAdapter } from '@/lib/platforms/adapters/ebay'
+import { withBestOffer } from '@/lib/platforms/ebay-offer'
 
 const USER_ID = 'c4042680-fec9-4b09-805c-86e7adb62971'
 
-// eBay GET /offer never includes bestOfferTerms in its response; use Browse API to verify.
+// GET /offer only returns listingPolicies.bestOfferTerms once it has been stored; the Browse API is the live view.
 async function isBestOfferEnabled(listingId: string, appToken: string): Promise<boolean> {
   const res = await fetch(
     `https://api.ebay.com/buy/browse/v1/item/v1|${listingId}|0`,
@@ -66,10 +67,7 @@ async function main() {
         token,
       )
       const { offerId: _id, listing, ...putBody } = current
-      const body = {
-        ...putBody,
-        bestOfferTerms: { bestOfferEnabled: true },
-      }
+      const body = withBestOffer(putBody)
 
       await (adapter as any).ebayFetch(
         `${baseUrl}/sell/inventory/v1/offer/${offerId}`,

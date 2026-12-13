@@ -1,5 +1,6 @@
 import eBayApi from "@hendt/ebay-api";
 import { plaintextToEbayHtml } from "../ebay-description";
+import { withBestOffer } from "../ebay-offer";
 import { searchEbaySoldComps } from "../ebay-soldcomps";
 import {
 	AuthExpiredError,
@@ -451,8 +452,8 @@ export class EbayAdapter implements PlatformSDK {
 				fulfillmentPolicyId: this.creds.fulfillmentPolicyId,
 				paymentPolicyId: this.creds.paymentPolicyId,
 				returnPolicyId: this.creds.returnPolicyId,
+				bestOfferTerms: { bestOfferEnabled: true },
 			},
-			bestOfferTerms: { bestOfferEnabled: true },
 		};
 
 		// Error 25713 from GET /offer means eBay's offer service has no valid offer for this SKU
@@ -567,10 +568,7 @@ export class EbayAdapter implements PlatformSDK {
 		// Strip read-only fields eBay rejects in PUT bodies
 		const { offerId: _oid, listingId: _lid, status: _st, ...offerBase } = fullOffer;
 
-		const body: Record<string, unknown> = {
-			...offerBase,
-			bestOfferTerms: { bestOfferEnabled: true },
-		};
+		const body: Record<string, unknown> = withBestOffer(offerBase);
 		if (updates.price !== undefined) {
 			body.pricingSummary = {
 				price: { value: (updates.price / 100).toFixed(2), currency: "USD" },
@@ -628,11 +626,10 @@ export class EbayAdapter implements PlatformSDK {
 		// Strip read-only fields; spread the rest as the PUT replacement body
 		const { offerId: _oid, status: _st, listing: _l, ...offerBase } = offer;
 		const body = {
-			...offerBase,
+			...withBestOffer(offerBase),
 			pricingSummary: {
 				price: { value: (priceCents / 100).toFixed(2), currency: "USD" },
 			},
-			bestOfferTerms: { bestOfferEnabled: true },
 		};
 		await this.ebayFetch(
 			`${this.baseUrl}/sell/inventory/v1/offer/${offerId}`,
@@ -654,13 +651,14 @@ export class EbayAdapter implements PlatformSDK {
 		const offer = offersRes.offers?.[0];
 		if (!offer)
 			throw new PlatformError(this.platform, `No offer found for SKU ${sku}`);
+		const { offerId: _oid, listingId: _lid, status: _st, listing: _l, ...offerBase } =
+			offer as unknown as Record<string, unknown>;
 		await this.ebayFetch(
 			`${this.baseUrl}/sell/inventory/v1/offer/${offer.offerId}`,
 			{
 				method: "PUT",
-				// eBay PUT /offer is a full replacement — include bestOfferTerms or it gets cleared.
 				body: JSON.stringify({
-					bestOfferTerms: { bestOfferEnabled: true },
+					...withBestOffer(offerBase),
 					listingDescription: plaintextToEbayHtml(description),
 				}),
 			},

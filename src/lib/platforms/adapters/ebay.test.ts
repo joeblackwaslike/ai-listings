@@ -512,14 +512,14 @@ test("updateOfferDescription looks up offer by SKU and updates listingDescriptio
 			"should include listingDescription in request body",
 		);
 		assert.equal(
-			body.bestOfferTerms?.bestOfferEnabled,
+			body.listingPolicies?.bestOfferTerms?.bestOfferEnabled,
 			true,
-			"should include bestOfferTerms.bestOfferEnabled=true to prevent eBay PUT from clearing it",
+			"should set listingPolicies.bestOfferTerms.bestOfferEnabled=true",
 		);
 	}
 });
 
-test("updateListing always includes bestOfferTerms in offer PUT body", async () => {
+test("updateListing sets Best Offer inside listingPolicies in the offer PUT body", async () => {
 	const adapter = new EbayAdapter({
 		clientId: "test",
 		clientSecret: "test",
@@ -555,9 +555,9 @@ test("updateListing always includes bestOfferTerms in offer PUT body", async () 
 	assert.ok(putCall?.body, "PUT call should have a body");
 	const body = JSON.parse(putCall!.body!);
 	assert.equal(
-		body.bestOfferTerms?.bestOfferEnabled,
+		body.listingPolicies?.bestOfferTerms?.bestOfferEnabled,
 		true,
-		"offer PUT must include bestOfferTerms.bestOfferEnabled=true — eBay PUT replaces the full offer and omitting it disables Best Offer",
+		"offer PUT must set listingPolicies.bestOfferTerms.bestOfferEnabled=true; a top-level bestOfferTerms is ignored by eBay",
 	);
 });
 
@@ -758,4 +758,76 @@ test("getApplicationToken sends correct client_credentials request with api_scop
 	} finally {
 		global.fetch = originalFetch;
 	}
+});
+
+type OfferBody = {
+	sku?: string;
+	categoryId?: string;
+	status?: string;
+	bestOfferTerms?: unknown;
+	listingPolicies: {
+		paymentPolicyId?: string;
+		bestOfferTerms: { bestOfferEnabled: boolean };
+	};
+};
+
+test("updateOfferPrice keeps listingPolicies and sets Best Offer inside them", async () => {
+	const adapter = new EbayAdapter({
+		clientId: "test",
+		clientSecret: "test",
+		refreshToken: "test",
+		fulfillmentPolicyId: "test",
+		paymentPolicyId: "test",
+		returnPolicyId: "test",
+		merchantLocationKey: "test",
+		sandbox: true,
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	}) as any;
+	let putBody = {} as OfferBody;
+	adapter.getAccessToken = async () => "test-token";
+	adapter.ebayFetch = async (_url: string, options?: Record<string, unknown>) => {
+		putBody = JSON.parse(String(options?.body));
+		return {};
+	};
+	await adapter.updateOfferPrice("offer-1", 5000, {
+		offerId: "offer-1",
+		sku: "s",
+		listingPolicies: { paymentPolicyId: "pay" },
+	});
+	assert.equal(putBody.listingPolicies.paymentPolicyId, "pay");
+	assert.equal(putBody.listingPolicies.bestOfferTerms.bestOfferEnabled, true);
+	assert.equal(putBody.bestOfferTerms, undefined);
+});
+
+test("updateOfferDescription sends the full offer, not a partial body", async () => {
+	const adapter = new EbayAdapter({
+		clientId: "test",
+		clientSecret: "test",
+		refreshToken: "test",
+		fulfillmentPolicyId: "test",
+		paymentPolicyId: "test",
+		returnPolicyId: "test",
+		merchantLocationKey: "test",
+		sandbox: true,
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	}) as any;
+	let putBody = {} as OfferBody;
+	adapter.getAccessToken = async () => "test-token";
+	adapter.ebayFetch = async (url: string, options?: Record<string, unknown>) => {
+		if (url.includes("/offer?sku=")) {
+			return {
+				offers: [
+					{ offerId: "o1", sku: "s", status: "PUBLISHED", categoryId: "9355", listingPolicies: { paymentPolicyId: "pay" } },
+				],
+			};
+		}
+		putBody = JSON.parse(String(options?.body));
+		return {};
+	};
+	await adapter.updateOfferDescription("s", "hello");
+	assert.equal(putBody.sku, "s");
+	assert.equal(putBody.categoryId, "9355");
+	assert.equal(putBody.status, undefined);
+	assert.equal(putBody.listingPolicies.paymentPolicyId, "pay");
+	assert.equal(putBody.listingPolicies.bestOfferTerms.bestOfferEnabled, true);
 });
