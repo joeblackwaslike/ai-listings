@@ -37,8 +37,9 @@ export function adjustForCondition(priceCents: number, delta: 'same' | 'better' 
 
 /**
  * pricing_comps rows carry no adjusted price (it is derived, never stored), so rows read back from
- * the table need it recomputed before a median is taken. Mirrors the fresh-fetch path: sold comps
- * are condition-adjusted, active comps are asking prices and stay as listed, and 'retail' rows
+ * the table need it recomputed before a median is taken. Sold comps are condition-adjusted, active
+ * comps are asking prices and stay as listed (matching the direct-fetcher active rows; SerpAPI-sourced
+ * active rows are condition-adjusted on a fresh run and not here), and 'retail' rows
  * (brand-new MSRP evidence) are left out of both.
  */
 export function splitStoredComps<T extends { sale_price_cents: number; condition: string; source: string }>(

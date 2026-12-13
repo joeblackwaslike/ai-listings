@@ -314,8 +314,7 @@ test('splitStoredComps: retail rows are excluded from both sides', () => {
   assert.equal(sold.length + active.length, 0)
 })
 
-test('splitStoredComps: keeps the original row fields and yields only finite prices', () => {
+test('splitStoredComps: keeps the original row fields', () => {
   const { sold } = splitStoredComps([{ sale_price_cents: 5000, condition: 'Good', source: 'ebay', title: 't' }], 'good')
-  assert.equal(sold[0].title, 't')
-  assert.ok(Number.isFinite(sold[0].adjusted_price_cents))
+  assert.deepEqual(sold, [{ sale_price_cents: 5000, condition: 'Good', source: 'ebay', title: 't', adjusted_price_cents: 5000 }])
 })
