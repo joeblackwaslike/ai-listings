@@ -4,7 +4,7 @@ import type { VisionAnalysis } from './step2-vision-analysis'
 import type { ApiKeys } from '@/lib/user-api-keys'
 import { searchEbayActive, type ActiveListing } from './comps/ebay-browse'
 import { searchEbaySoldComps } from '@/lib/platforms/ebay-soldcomps'
-import { conditionDelta, adjustForCondition, CATEGORY_DISCOUNT } from './pricing-adjust'
+import { conditionDelta, adjustForCondition, splitStoredComps, CATEGORY_DISCOUNT } from './pricing-adjust'
 import { fetchSerpApi } from './serpapi-client'
 
 interface SerpShoppingResult {
@@ -1058,8 +1058,9 @@ export async function runStep3PricingResearch(
   // ai-listings-drz scenario referenced above, just one layer up (the listing's
   // pricing fields instead of the pricing_comps rows). Reload what's actually
   // persisted and compute against that instead of an empty result set.
-  let effectiveSoldComps = filteredComps
-  let effectiveActiveComps = filteredActive
+  type PricedComp = { source: string; title: string; adjusted_price_cents: number }
+  let effectiveSoldComps: PricedComp[] = filteredComps
+  let effectiveActiveComps: PricedComp[] = filteredActive
   if (toInsert.length === 0) {
     const { data: existingRows, error: reloadError } = await supabase
       .from('pricing_comps')
@@ -1081,9 +1082,12 @@ export async function runStep3PricingResearch(
     // from an older pipeline version, or a mix of two different runs' comps sitting
     // in the table together, could reintroduce duplicates/outliers that a fresh run
     // would have caught.
-    const existing = (existingRows ?? []) as typeof compRows
-    effectiveSoldComps = removeOutlierComps(deduplicateComps(existing.filter((r) => !isActiveSource(r.source))))
-    effectiveActiveComps = removeOutlierComps(deduplicateComps(existing.filter((r) => isActiveSource(r.source))))
+    const existing = splitStoredComps(
+      (existingRows ?? []) as Array<{ sale_price_cents: number; condition: string; source: string; title: string }>,
+      step2.condition
+    )
+    effectiveSoldComps = removeOutlierComps(deduplicateComps(existing.sold))
+    effectiveActiveComps = removeOutlierComps(deduplicateComps(existing.active))
   } else {
     // toInsert.length > 0 means this run's own fresh fetch produced filteredComps/
     // filteredActive above -- but those come purely from THIS run's external calls and
@@ -1096,13 +1100,12 @@ export async function runStep3PricingResearch(
       .eq('listing_id', listingId)
       .in('source', ['manual', 'manual_active'])
     if (manualRows && manualRows.length > 0) {
-      const manual = manualRows as typeof compRows
-      effectiveSoldComps = removeOutlierComps(
-        deduplicateComps([...effectiveSoldComps, ...manual.filter((r) => r.source === 'manual')])
+      const manual = splitStoredComps(
+        manualRows as Array<{ sale_price_cents: number; condition: string; source: string; title: string }>,
+        step2.condition
       )
-      effectiveActiveComps = removeOutlierComps(
-        deduplicateComps([...effectiveActiveComps, ...manual.filter((r) => r.source === 'manual_active')])
-      )
+      effectiveSoldComps = removeOutlierComps(deduplicateComps([...effectiveSoldComps, ...manual.sold]))
+      effectiveActiveComps = removeOutlierComps(deduplicateComps([...effectiveActiveComps, ...manual.active]))
     }
   }
 
@@ -1122,6 +1125,9 @@ export async function runStep3PricingResearch(
   const prices = usingActiveFallback
     ? effectiveActiveComps.map((r) => r.adjusted_price_cents).sort((a, b) => a - b)
     : effectiveSoldComps.map((r) => r.adjusted_price_cents).sort((a, b) => a - b)
+  if (prices.some((p) => !Number.isFinite(p))) {
+    throw new Error(`step3: non-finite adjusted price in comps for listing ${listingId}`)
+  }
   const mid = Math.floor(prices.length / 2)
   const suggestedPriceCents =
     prices.length === 0

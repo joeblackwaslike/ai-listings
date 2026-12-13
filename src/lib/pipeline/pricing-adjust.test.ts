@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { conditionDelta, adjustForCondition, priceTierOf, CATEGORY_DISCOUNT, type PricingListing } from './pricing-adjust'
+import { conditionDelta, adjustForCondition, splitStoredComps, priceTierOf, CATEGORY_DISCOUNT, type PricingListing } from './pricing-adjust'
 
 test('conditionDelta: listing better than comp condition', () => {
   assert.equal(conditionDelta('like_new', 'Good'), 'better')
@@ -289,4 +289,32 @@ test('computeAdjustedPricing: no sold comps returns null price even with include
   assert.equal(result.priceCents, null)
   assert.equal(result.inclusionPremiumCents, 0)
   assert.equal(result.authenticityPremiumCents, 0)
+})
+
+test('splitStoredComps: condition-adjusts sold rows to literal prices', () => {
+  const { sold } = splitStoredComps(
+    [
+      { sale_price_cents: 10000, condition: 'Like new', source: 'ebay' },
+      { sale_price_cents: 10000, condition: 'Good', source: 'ebay' },
+      { sale_price_cents: 10000, condition: 'Not specified', source: 'manual' },
+    ],
+    'good'
+  )
+  assert.deepEqual(sold.map((r) => r.adjusted_price_cents), [8500, 10000, 10000])
+})
+
+test('splitStoredComps: active rows keep their asking price, like the fresh path', () => {
+  const { active, sold } = splitStoredComps([{ sale_price_cents: 20000, condition: 'Good', source: 'google_active' }], 'like_new')
+  assert.equal(sold.length, 0)
+  assert.deepEqual(active.map((r) => r.adjusted_price_cents), [20000])
+})
+
+test('splitStoredComps: retail rows are excluded from both sides', () => {
+  const { sold, active } = splitStoredComps([{ sale_price_cents: 99900, condition: 'New', source: 'retail' }], 'good')
+  assert.equal(sold.length + active.length, 0)
+})
+
+test('splitStoredComps: keeps the original row fields', () => {
+  const { sold } = splitStoredComps([{ sale_price_cents: 5000, condition: 'Good', source: 'ebay', title: 't' }], 'good')
+  assert.deepEqual(sold, [{ sale_price_cents: 5000, condition: 'Good', source: 'ebay', title: 't', adjusted_price_cents: 5000 }])
 })

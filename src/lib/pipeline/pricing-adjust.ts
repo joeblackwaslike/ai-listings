@@ -35,6 +35,30 @@ export function adjustForCondition(priceCents: number, delta: 'same' | 'better' 
   return priceCents
 }
 
+/**
+ * pricing_comps rows carry no adjusted price (it is derived, never stored), so rows read back from
+ * the table need it recomputed before a median is taken. Sold comps are condition-adjusted, active
+ * comps are asking prices and stay as listed (matching the direct-fetcher active rows; SerpAPI-sourced
+ * active rows are condition-adjusted on a fresh run and not here), and 'retail' rows
+ * (brand-new MSRP evidence) are left out of both.
+ */
+export function splitStoredComps<T extends { sale_price_cents: number; condition: string; source: string }>(
+  rows: T[],
+  listingCondition: string
+): { sold: Array<T & { adjusted_price_cents: number }>; active: Array<T & { adjusted_price_cents: number }> } {
+  const sold: Array<T & { adjusted_price_cents: number }> = []
+  const active: Array<T & { adjusted_price_cents: number }> = []
+  for (const r of rows) {
+    if (r.source === 'retail') continue
+    if (r.source.endsWith('_active')) {
+      active.push({ ...r, adjusted_price_cents: r.sale_price_cents })
+    } else {
+      sold.push({ ...r, adjusted_price_cents: adjustForCondition(r.sale_price_cents, conditionDelta(listingCondition, r.condition)) })
+    }
+  }
+  return { sold, active }
+}
+
 export const CATEGORY_DISCOUNT: Record<string, number> = {
   handbag: 0.15,
   watches: 0.12,
