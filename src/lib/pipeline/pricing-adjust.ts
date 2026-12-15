@@ -1,4 +1,4 @@
-import type { AuthCardSource, ClothingSubType, Inclusion, JewelrySubType, Listing, ListingCategory, PricingComp } from '@/types/listings'
+import type { AuthCardSource, Inclusion, Listing, ListingSubType, ListingCategory, PricingComp } from '@/types/listings'
 import { getInclusionChecklist } from '@/lib/inclusions'
 
 export function conditionDelta(
@@ -129,7 +129,7 @@ const INCLUSION_PREMIUM_CENTS: Partial<Record<ListingCategory, Record<string, Re
  */
 export function inclusionPremiumCents(
   category: ListingCategory | null,
-  subType: ClothingSubType | JewelrySubType | null,
+  subType: ListingSubType | null,
   inclusions: Inclusion[],
   basePriceCents: number
 ): number {
@@ -180,7 +180,7 @@ const AUTHENTICITY_PREMIUM_CENTS: Record<AuthCardSource, Record<PriceTier, numbe
  */
 export function authenticityPremiumCents(
   category: ListingCategory | null,
-  subType: ClothingSubType | JewelrySubType | null,
+  subType: ListingSubType | null,
   inclusions: Inclusion[],
   basePriceCents: number
 ): number {

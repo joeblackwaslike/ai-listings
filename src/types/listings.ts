@@ -162,7 +162,14 @@ export type JewelrySubType =
   | 'brooch'
   | 'other';
 
+export type SmallLeatherGoodsSubType = 'belt';
+
+export type ListingSubType = ClothingSubType | JewelrySubType | SmallLeatherGoodsSubType;
+
 export interface Measurements {
+  // belts
+  belt_size_raw?: string;
+  belt_width_mm?: number;
   // clothing
   waist?: number;
   inseam?: number;
@@ -224,7 +231,7 @@ export interface MeasurementField {
 export interface DetailGateContext {
   category: string;
   categoryNeedsGender: boolean;
-  subTypeHint: ClothingSubType | JewelrySubType | null;
+  subTypeHint: ListingSubType | null;
   categoryNeedsMeasurements: boolean;
   measurementFields: MeasurementField[];
   defaultMeasurementValues?: Partial<Record<string, string | number>>;
@@ -248,7 +255,7 @@ export interface Listing {
   condition_notes: string | null;
   gender: string | null;
   item_size: string | null;
-  sub_type: ClothingSubType | JewelrySubType | null;
+  sub_type: ListingSubType | null;
   measurements: Measurements | null;
   tags: string[];
   inclusions: Inclusion[];

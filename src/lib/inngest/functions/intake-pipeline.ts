@@ -9,12 +9,11 @@ import { runStep5AuthPlan } from '@/lib/pipeline/step5-auth-plan'
 import { getSupabaseAdmin } from '@/lib/pipeline/supabase-push'
 import { finishPipeline, blockedUpdate } from '@/lib/pipeline/pipeline-end'
 import { getUserApiKeys } from '@/lib/user-api-keys'
-import { detectClothingSubType } from '@/lib/utils'
-import { detectJewelrySubType } from '@/lib/jewelry-detection'
+import { detectSubType } from '@/lib/utils'
 import { classifyJewelrySubTypeWithLlm } from '@/lib/jewelry-llm-fallback'
 import { computeEstimatedShippingBox } from '@/lib/sizing/shipping-box'
 import { deriveShoeUsSizeForStorage } from '@/lib/sizing/shoe-conversion'
-import type { ClothingSubType, JewelrySubType, Measurements } from '@/types/listings'
+import type { ListingSubType, Measurements } from '@/types/listings'
 
 export const intakePipeline = inngest.createFunction(
   {
@@ -143,10 +142,7 @@ export const intakePipeline = inngest.createFunction(
       measurements = gd.measurements ?? null
 
       const category = (step2Result.category ?? '').toLowerCase()
-      const subType: ClothingSubType | JewelrySubType | null =
-        category === 'clothing' ? detectClothingSubType(step2Result.notableFeatures)
-        : category === 'jewelry' ? detectJewelrySubType(step2Result.notableFeatures)
-        : null
+      const subType: ListingSubType | null = detectSubType(category, step2Result.notableFeatures)
 
       const shoeSizeMeasurements = deriveShoeUsSizeForStorage({
         category,

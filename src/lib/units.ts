@@ -15,7 +15,7 @@ export function formatDualMeasurement(inches: number): string {
 // Fields that hold a size/identifier rather than a physical dimension — never run through
 // unit conversion or dual-unit formatting. These don't follow any naming convention, so they
 // have to be listed explicitly.
-const NON_LENGTH_IDENTIFIER_KEYS = new Set(['us_size', 'shoe_size_raw', 'ring_inscribed_size'])
+const NON_LENGTH_IDENTIFIER_KEYS = new Set(['us_size', 'shoe_size_raw', 'ring_inscribed_size', 'belt_size_raw'])
 
 // A field is NOT a physical-length-in-inches value (and so must never be run through
 // mm<->inches conversion or dual-unit formatting) if either:

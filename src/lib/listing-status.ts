@@ -1,6 +1,5 @@
 import type { AgentBlockedKind, Listing } from '@/types/listings'
-import { getMeasurementFields, detectClothingSubType } from '@/lib/utils'
-import { detectJewelrySubType } from '@/lib/jewelry-detection'
+import { getMeasurementFields, detectSubType } from '@/lib/utils'
 import { notableFeaturesOf } from '@/lib/pipeline/gate-messages'
 
 export type BadgeTone = 'gray' | 'amber' | 'blue' | 'emerald' | 'purple' | 'green'
@@ -50,11 +49,7 @@ export function getBadgeContext(
 ): BadgeContext {
   const category = (listing.category ?? '').toLowerCase()
   const features = notableFeaturesOf(listing.intake_meta)
-  const subType =
-    listing.sub_type ??
-    (category === 'clothing' ? detectClothingSubType(features)
-      : category === 'jewelry' ? detectJewelrySubType(features)
-      : null)
+  const subType = listing.sub_type ?? detectSubType(category, features)
   return {
     hasStudioPhotos,
     needsGender: GENDER_CATEGORIES.has(category),

@@ -1,4 +1,4 @@
-import type { Inclusion, InclusionSource, ClothingSubType, JewelrySubType } from '@/types/listings'
+import type { Inclusion, InclusionSource, ListingSubType } from '@/types/listings'
 
 export interface InclusionChecklistItem {
   item: string
@@ -15,7 +15,7 @@ const BASE_CHECKLIST: InclusionChecklistItem[] = [
 
 export function getInclusionChecklist(
   category: string,
-  subType: ClothingSubType | JewelrySubType | null
+  subType: ListingSubType | null
 ): InclusionChecklistItem[] {
   if (category === 'sneakers') {
     return [...BASE_CHECKLIST, { item: 'Extra shoelaces' }, { item: 'Brand tag', isTag: true }, { item: 'Shop bag' }]

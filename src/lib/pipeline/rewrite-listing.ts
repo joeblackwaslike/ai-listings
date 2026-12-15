@@ -9,7 +9,7 @@ import { getPlatformRules } from '@/lib/platform-rules'
 import { getMeasurementFields } from '@/lib/utils'
 import { formatMeasurementsSummary } from '@/lib/units'
 import { buildShoeSizingPromptSection, buildShoeSizingTitleString } from '@/lib/sizing/shoe-conversion'
-import type { ClothingSubType, Inclusion, JewelrySubType, PlatformFields } from '@/types/listings'
+import type { Inclusion, ListingSubType, PlatformFields } from '@/types/listings'
 
 interface RewriteOutput {
   canonical_title: string
@@ -111,7 +111,7 @@ export async function runRewriteListing(
   const shoeSizingKeys = new Set(['shoe_size_system', 'shoe_size_raw', 'us_size'])
   const measurementFields = getMeasurementFields(
     (listing.category ?? '') as string,
-    (listing.sub_type ?? null) as ClothingSubType | JewelrySubType | null,
+    (listing.sub_type ?? null) as ListingSubType | null,
     [] // notableFeatures not available at rewrite time; the prompt already has photos
   )
   const populatedMeasurements = listing.measurements

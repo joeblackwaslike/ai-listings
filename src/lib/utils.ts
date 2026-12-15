@@ -1,5 +1,5 @@
 import type { Listing, Photo } from '@/types/listings'
-import { detectIrregularRingStyle } from './jewelry-detection'
+import { detectIrregularRingStyle, detectJewelrySubType } from './jewelry-detection'
 
 export function formatPrice(cents: number | null): string {
   if (cents == null) return '—'
@@ -20,6 +20,20 @@ export function relativeDate(isoString: string | null | undefined): string {
   if (days < 30) return `${days}d ago`
   if (days < 365) return `${Math.floor(days / 30)}mo ago`
   return `${Math.floor(days / 365)}y ago`
+}
+
+export function detectSmallLeatherGoodsSubType(notableFeatures: string[]): import('@/types/listings').SmallLeatherGoodsSubType | null {
+  const model = notableFeatures.find((f) => f.startsWith('Model:'))?.slice(7).toLowerCase() ?? ''
+  return /\bbelt\b/.test(model) && !/belt\s+(bag|pack)/.test(model) ? 'belt' : null
+}
+
+export function detectSubType(category: string, notableFeatures: string[]): import('@/types/listings').ListingSubType | null {
+  switch (category.toLowerCase()) {
+    case 'clothing': return detectClothingSubType(notableFeatures)
+    case 'jewelry': return detectJewelrySubType(notableFeatures)
+    case 'small_leather_goods': return detectSmallLeatherGoodsSubType(notableFeatures)
+    default: return null
+  }
 }
 
 export function detectClothingSubType(notableFeatures: string[]): import('@/types/listings').ClothingSubType | null {
@@ -46,9 +60,15 @@ const genericDimensionFields: import('@/types/listings').MeasurementField[] = [
 
 export function getMeasurementFields(
   category: string,
-  subType: import('@/types/listings').ClothingSubType | import('@/types/listings').JewelrySubType | null,
+  subType: import('@/types/listings').ListingSubType | null,
   notableFeatures: string[] = []
 ): import('@/types/listings').MeasurementField[] {
+  if (category === 'small_leather_goods' && subType === 'belt') {
+    return [
+      { key: 'belt_size_raw', label: 'Size (as printed)', hint: 'e.g. 105/42 or 90/36 — copy it as stamped inside the strap', textInput: true },
+      { key: 'belt_width_mm', label: 'Strap Width', hint: 'mm, across the strap (e.g. 30)' },
+    ]
+  }
   if (category === 'sneakers') {
     return [
       { key: 'shoe_size_system', label: 'Sizing System', hint: 'which system is printed on the tag', useChips: true, chipOptions: ['US', 'EU', 'UK'] },

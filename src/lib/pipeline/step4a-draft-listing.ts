@@ -7,7 +7,7 @@ import { getMeasurementFields } from '@/lib/utils'
 import { formatMeasurementsSummary } from '@/lib/units'
 import { buildShoeSizingPromptSection, buildShoeSizingTitleString } from '@/lib/sizing/shoe-conversion'
 import { conditionDelta, adjustForCondition } from './pricing-adjust'
-import type { ClothingSubType, JewelrySubType } from '@/types/listings'
+import type { ListingSubType } from '@/types/listings'
 
 interface DraftOutput {
   canonical_title: string
@@ -70,7 +70,7 @@ export async function runStep4aDraftListing(
 
   const measurementFields = getMeasurementFields(
     step2.category,
-    (measurementsRow?.sub_type ?? null) as ClothingSubType | JewelrySubType | null,
+    (measurementsRow?.sub_type ?? null) as ListingSubType | null,
     step2.notableFeatures
   )
   const sizingArgs = {

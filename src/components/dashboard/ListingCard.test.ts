@@ -88,3 +88,16 @@ test('GenderGatePhoto: asks for millimetres when the saved unit is metric', () =
 test('GenderGatePhoto: does not ask for millimetres when the saved unit is imperial', () => {
   assert.doesNotMatch(renderGate('imperial'), /placeholder="in mm"/)
 })
+
+test('GenderGatePhoto: a belt is asked for its printed size and strap width, not box dimensions', () => {
+  const listing = {
+    id: 'l2',
+    category: 'small_leather_goods',
+    title: null,
+    intake_meta: { visionAnalysis: { notable_features: ['Model: Louboutin Studded Leather Belt'] } },
+  } as never
+  const html = renderToStaticMarkup(createElement(GenderGatePhoto, { listing, inputUnit: 'metric', onSubmitted: () => {} }))
+  assert.match(html, /Size \(as printed\)/)
+  assert.match(html, /Strap Width/)
+  assert.doesNotMatch(html, /Height/)
+})
