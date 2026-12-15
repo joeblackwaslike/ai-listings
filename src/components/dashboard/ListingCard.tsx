@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { Archive, ImageOff, Loader2 } from 'lucide-react'
 import { StatusBadge } from './StatusBadge'
 import { formatPrice, getMeasurementFields, detectSubType } from '@/lib/utils'
+import { notableFeaturesOf } from '@/lib/pipeline/gate-messages'
 import { MeasurementFields, type MeasurementFieldsHandle } from '@/components/workspace/MeasurementFields'
 import type { AgentBlockedKind, Listing, ListingStatus, ListingUrls, Measurements } from '@/types/listings'
 
@@ -216,7 +217,7 @@ export function GenderGatePhoto({
   onSubmitted: () => void
 }>) {
   const category = listing.category ?? 'item'
-  const notableFeatures = (listing.intake_meta?.visionAnalysis as { notable_features?: string[] } | undefined)?.notable_features ?? []
+  const notableFeatures = notableFeaturesOf(listing.intake_meta)
   const subTypeHint = detectSubType(category, notableFeatures)
   const measurementFields = getMeasurementFields(category, subTypeHint, notableFeatures)
   const needsGender = CATEGORIES_NEEDING_GENDER.has(category.toLowerCase())

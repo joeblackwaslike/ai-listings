@@ -101,3 +101,14 @@ test('GenderGatePhoto: a belt is asked for its printed size and strap width, not
   assert.match(html, /Strap Width/)
   assert.doesNotMatch(html, /Height/)
 })
+
+test('GenderGatePhoto: a belt from text intake (textAnalysis features) gets the belt form too', () => {
+  const listing = {
+    id: 'l3',
+    category: 'small_leather_goods',
+    title: null,
+    intake_meta: { textAnalysis: { notable_features: ['Model: Gucci GG Marmont Leather Belt'] } },
+  } as never
+  const html = renderToStaticMarkup(createElement(GenderGatePhoto, { listing, inputUnit: 'imperial', onSubmitted: () => {} }))
+  assert.match(html, /Size \(as printed\)/)
+})
