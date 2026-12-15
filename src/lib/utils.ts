@@ -66,7 +66,7 @@ export function getMeasurementFields(
   if (category === 'small_leather_goods' && subType === 'belt') {
     return [
       { key: 'belt_size_raw', label: 'Size (as printed)', hint: 'e.g. 105/42 or 90/36 — copy it as stamped inside the strap', textInput: true },
-      { key: 'belt_width_mm', label: 'Strap Width', hint: 'mm, across the strap (e.g. 30)' },
+      { key: 'belt_width_mm', label: 'Strap Width (mm)', hint: 'across the strap (e.g. 30)' },
     ]
   }
   if (category === 'sneakers') {
