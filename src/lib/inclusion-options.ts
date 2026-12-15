@@ -1,5 +1,5 @@
 import { getInclusionChecklist } from '@/lib/inclusions'
-import type { ClothingSubType, JewelrySubType } from '@/types/listings'
+import type { ListingSubType } from '@/types/listings'
 
 export interface InclusionOption {
   value: string
@@ -25,7 +25,7 @@ export function inclusionOptions(
   query: string,
   present: string[],
   category: string,
-  subType: ClothingSubType | JewelrySubType | null
+  subType: ListingSubType | null
 ): InclusionOption[] {
   const presentSet = new Set(present.map(norm))
   const q = norm(query)

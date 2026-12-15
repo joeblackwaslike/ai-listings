@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getMeasurementFields, parsePrice } from './utils'
+import { detectSubType, getMeasurementFields, parsePrice } from './utils'
 
 test('getMeasurementFields: jewelry ring on a plain band asks for one ID reading', () => {
   const fields = getMeasurementFields('jewelry', 'ring', ['Model: Classic Gold Band Ring', 'Style: Plain polished band'])
@@ -100,4 +100,39 @@ test('parsePrice accepts positive finite numbers and rejects everything else', (
   assert.equal(parsePrice('12'), 12)
   assert.equal(parsePrice(' 45.5 '), 45.5)
   for (const bad of ['', '0', '-3', 'Infinity', '12abc', 'abc', '1e999']) assert.equal(parsePrice(bad), null, bad)
+})
+
+const LV_BELT = ['Model: Louis Vuitton Smooth Leather Belt (2019)', 'Width: approx. 30mm', 'Size: unknown — not legible in photo']
+
+test('detectSubType: a small leather goods item whose model says Belt is a belt', () => {
+  assert.equal(detectSubType('small_leather_goods', LV_BELT), 'belt')
+  assert.equal(detectSubType('small_leather_goods', ['Model: Loubi Studded Belt']), 'belt')
+})
+
+test('detectSubType: plural belts count, belt-named accessories do not', () => {
+  assert.equal(detectSubType('small_leather_goods', ['Model: Reversible Belts Set']), 'belt')
+  for (const m of ['Belt Wallet', 'Belt-Bag', 'Belt Pouch', 'Belt Charm']) {
+    assert.equal(detectSubType('small_leather_goods', [`Model: ${m}`]), null, m)
+  }
+})
+
+test('detectSubType: belt bags and ordinary wallets are not belts', () => {
+  assert.equal(detectSubType('small_leather_goods', ['Model: Gucci Marmont Belt Bag']), null)
+  assert.equal(detectSubType('small_leather_goods', ['Model: Cambon Zip Wallet']), null)
+})
+
+test('detectSubType: still routes clothing and jewelry, and returns null for other categories', () => {
+  assert.equal(detectSubType('clothing', ['Model: Levi 501 Jeans']), 'jeans')
+  assert.equal(detectSubType('jewelry', ['Model: Gold Band Ring']), 'ring')
+  assert.equal(detectSubType('handbag', LV_BELT), null)
+})
+
+test('getMeasurementFields: belts ask for the printed size and strap width, not box dimensions', () => {
+  const fields = getMeasurementFields('small_leather_goods', 'belt', LV_BELT)
+  assert.deepEqual(fields.map((f) => f.key), ['belt_size_raw', 'belt_width_mm'])
+  assert.equal(fields[0].textInput, true)
+})
+
+test('getMeasurementFields: other small leather goods keep the box dimensions', () => {
+  assert.deepEqual(getMeasurementFields('small_leather_goods', null, []).map((f) => f.key), ['width', 'depth', 'height'])
 })

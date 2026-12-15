@@ -11,8 +11,7 @@ import type {
   AuthChecklistResult,
   ListingDescriptionResult,
   AgentToolError,
-  ClothingSubType,
-  JewelrySubType,
+  ListingSubType,
   Inclusion,
 } from '@/types/listings'
 
@@ -186,7 +185,7 @@ async function buildDescription(
   )
   const measurementFields = getMeasurementFields(
     (listing.category as string) ?? '',
-    (listing.sub_type ?? null) as ClothingSubType | JewelrySubType | null,
+    (listing.sub_type ?? null) as ListingSubType | null,
     notableFeatures
   )
   const populatedMeasurements = listing.measurements

@@ -7,13 +7,12 @@ import { runStep5AuthPlan } from '@/lib/pipeline/step5-auth-plan'
 import { getSupabaseAdmin, pushPipelineStep } from '@/lib/pipeline/supabase-push'
 import { finishPipeline, blockedUpdate } from '@/lib/pipeline/pipeline-end'
 import { getUserApiKeys } from '@/lib/user-api-keys'
-import { detectClothingSubType } from '@/lib/utils'
-import { detectJewelrySubType } from '@/lib/jewelry-detection'
+import { detectSubType } from '@/lib/utils'
 import { classifyJewelrySubTypeWithLlm } from '@/lib/jewelry-llm-fallback'
 import { computeEstimatedShippingBox } from '@/lib/sizing/shipping-box'
 import { deriveShoeUsSizeForStorage } from '@/lib/sizing/shoe-conversion'
 import type { VisionAnalysis } from '@/lib/pipeline/step2-vision-analysis'
-import type { ClothingSubType, ConditionValue, JewelrySubType, ListingCategory, Measurements } from '@/types/listings'
+import type { ConditionValue, ListingCategory, ListingSubType, Measurements } from '@/types/listings'
 
 const LUXURY_BRANDS = new Set([
   'Chanel',
@@ -257,10 +256,7 @@ export const textIntakePipeline = inngest.createFunction(
       measurements = gd.measurements ?? null
 
       const category = (step2Result.category ?? '').toLowerCase()
-      const subType: ClothingSubType | JewelrySubType | null =
-        category === 'clothing' ? detectClothingSubType(step2Result.notableFeatures)
-        : category === 'jewelry' ? detectJewelrySubType(step2Result.notableFeatures)
-        : null
+      const subType: ListingSubType | null = detectSubType(category, step2Result.notableFeatures)
 
       const shoeSizeMeasurements = deriveShoeUsSizeForStorage({
         category,

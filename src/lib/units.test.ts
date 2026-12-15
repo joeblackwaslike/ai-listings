@@ -151,3 +151,8 @@ test('isDimensionKey matches only box-dimension keys, not clothing length', () =
   for (const k of ['width', 'depth', 'height', 'item_length_in', 'item_width_in', 'item_height_in']) assert.equal(isDimensionKey(k), true, k)
   for (const k of ['length', 'chest', 'case_diameter_mm']) assert.equal(isDimensionKey(k), false, k)
 })
+
+test('isPhysicalLengthField: a belt size like 105/42 is an identifier, never converted', () => {
+  assert.equal(isPhysicalLengthField('belt_size_raw'), false)
+  assert.equal(isPhysicalLengthField('belt_width_mm'), false)
+})
