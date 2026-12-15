@@ -109,6 +109,13 @@ test('detectSubType: a small leather goods item whose model says Belt is a belt'
   assert.equal(detectSubType('small_leather_goods', ['Model: Loubi Studded Belt']), 'belt')
 })
 
+test('detectSubType: plural belts count, belt-named accessories do not', () => {
+  assert.equal(detectSubType('small_leather_goods', ['Model: Reversible Belts Set']), 'belt')
+  for (const m of ['Belt Wallet', 'Belt-Bag', 'Belt Pouch', 'Belt Charm']) {
+    assert.equal(detectSubType('small_leather_goods', [`Model: ${m}`]), null, m)
+  }
+})
+
 test('detectSubType: belt bags and ordinary wallets are not belts', () => {
   assert.equal(detectSubType('small_leather_goods', ['Model: Gucci Marmont Belt Bag']), null)
   assert.equal(detectSubType('small_leather_goods', ['Model: Cambon Zip Wallet']), null)

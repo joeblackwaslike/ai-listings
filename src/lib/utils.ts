@@ -22,13 +22,13 @@ export function relativeDate(isoString: string | null | undefined): string {
   return `${Math.floor(days / 365)}y ago`
 }
 
-export function detectSmallLeatherGoodsSubType(notableFeatures: string[]): import('@/types/listings').SmallLeatherGoodsSubType | null {
+function detectSmallLeatherGoodsSubType(notableFeatures: string[]): import('@/types/listings').SmallLeatherGoodsSubType | null {
   const model = notableFeatures.find((f) => f.startsWith('Model:'))?.slice(7).toLowerCase() ?? ''
-  return /\bbelt\b/.test(model) && !/belt\s+(bag|pack)/.test(model) ? 'belt' : null
+  return /\bbelts?\b/.test(model) && !/belts?[\s-]+(bag|pack|wallet|pouch|case|charm)/.test(model) ? 'belt' : null
 }
 
 export function detectSubType(category: string, notableFeatures: string[]): import('@/types/listings').ListingSubType | null {
-  switch (category.toLowerCase()) {
+  switch (category) {
     case 'clothing': return detectClothingSubType(notableFeatures)
     case 'jewelry': return detectJewelrySubType(notableFeatures)
     case 'small_leather_goods': return detectSmallLeatherGoodsSubType(notableFeatures)
